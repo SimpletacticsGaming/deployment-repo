@@ -35,12 +35,14 @@ services:
         condition: on-failure
     environment:
       - TZ=Europe/Berlin
+      - WIKI_SERVICE_URL=http://sita-dev_wiki:8080
     networks:
       - main
     secrets:
       - DB_USERNAME
       - DB_PASSWORD
       - SITA_BOT_ALERTING_URL
+      - WIKI_SERVICE_AUTH_TOKEN
       - source: DB_CONNECTION_STRING_DEV
         target: DB_CONNECTION_STRING
         mode: 0400
@@ -89,7 +91,17 @@ services:
     secrets:
       - DB_USERNAME
       - DB_PASSWORD
-      - source: DB_CONNECTION_STRING_DEV
+      - source: WIKI_SERVICE_AUTH_TOKEN
+        target: WIKI_SERVICE_AUTH_TOKEN
+        uid: "100"
+        gid: "101"
+        mode: 0400
+      # Its own connection string, not the backend's: both point at the same
+      # database, and wiki-service resolves every table through search_path,
+      # which the database pins to `sita`. ?currentSchema=wiki fixes that per
+      # connection -- a per-role search_path cannot, since both services log in
+      # as DB_USERNAME.
+      - source: DB_CONNECTION_STRING_DEV_WIKI
         target: DB_CONNECTION_STRING
         uid: "100"
         gid: "101"
@@ -106,7 +118,11 @@ secrets:
     external: true
   DB_CONNECTION_STRING_DEV:
     external: true
+  DB_CONNECTION_STRING_DEV_WIKI:
+    external: true
   SITA_BOT_ALERTING_URL:
     external: true
   SITA_BOT_ALERTING_CHANNEL_ID_DEV:
+    external: true
+  WIKI_SERVICE_AUTH_TOKEN:
     external: true
