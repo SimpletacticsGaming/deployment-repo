@@ -35,7 +35,10 @@ services:
         condition: on-failure
     environment:
       - TZ=Europe/Berlin
-      - WIKI_SERVICE_URL=http://sita-dev_wiki:8080
+      # Not the swarm service name `sita-dev_wiki`: Java's URI parser rejects
+      # underscores in a hostname, returns host=null, and the wiki client dies
+      # with "Host is not specified". Uses the explicit alias below instead.
+      - WIKI_SERVICE_URL=http://sita-dev-wiki:8080
     networks:
       - main
     secrets:
@@ -87,7 +90,12 @@ services:
     environment:
       - TZ=Europe/Berlin
     networks:
-      - main
+      # `main` is shared by every stack on the swarm, so the short alias swarm
+      # adds by default (`wiki`) would collide with sita-prod's wiki service
+      # once that exists. Stack-qualified and underscore-free.
+      main:
+        aliases:
+          - sita-dev-wiki
     secrets:
       - DB_USERNAME
       - DB_PASSWORD
